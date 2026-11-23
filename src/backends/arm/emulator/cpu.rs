@@ -1238,9 +1238,85 @@ impl Cpu {
                 self.regs.set(rd, result);
                 Ok(())
             }
-            Ins::Svc{..} => unimplemented!(),
-            Ins::Swp{..} => unimplemented!(),
-            Ins::Swpb{..}=>unimplemented!(),
+            Ins::Svc { .. } => unimplemented!(),
+            Ins::Swp { .. } => unimplemented!(),
+            Ins::Swpb { .. } => unimplemented!(),
+            Ins::Sxtab {
+                cond,
+                rd,
+                rn,
+                rm,
+                rotate,
+            } => {
+                let m = self.regs.get(rm)?.rotate_right(*rotate) & 0xff as i8 as i32 as u32;
+                let result = self.regs.get(rn)?.wrapping_add(m);
+                self.regs.set(rd, result)?;
+                Ok(())
+            }
+            Ins::Sxtab16 {
+                cond,
+                rd,
+                rn,
+                rm,
+                rotate,
+            } => {
+                let m = self.regs.get(rm)?.rotate_right(*rotate);
+                let left = (m >> 16 & 0xff) as i8 as i16;
+                let right = (m & 0xff) as i8 as i16;
+
+                let n = self.regs.get(rn)?;
+                let rn = to_halfwords(self.regs.get(rn)?);
+                self.regs.set(
+                    rd,
+                    from_halfwords(rn.0.saturating_add(left), rn.1.saturating_add(right)),
+                );
+                Ok(())
+            }
+            Ins::Sxtah {
+                cond,
+                rd,
+                rn,
+                rm,
+                rotate,
+            } => {
+                let m = self.regs.get(rm)?.rotate_right(*rotate) as i16 as i32 as u32;
+                let n = self.regs.get(rn)?;
+                self.regs.set(rd, n.saturating_add(m));
+                Ok(())
+            }
+            Ins::Sxtb {
+                cond,
+                rd,
+                rm,
+                rotate,
+            } => {
+                let m = self.regs.get(rm)?.rotate_right(*rotate) as i8 as i32 as u32;
+                self.regs.set(rd, (m));
+                Ok(())
+            }
+            Ins::Sxtb16 {
+                cond,
+                rd,
+                rm,
+                rotate,
+            } => {
+                let m = self.regs.get(rm)?.rotate_right(*rotate);
+                let left = (m >> 16 & 0xff) as i8 as i16;
+                let right = (m & 0xff) as i8 as i16;
+
+                self.regs.set(rd, from_halfwords((left), (right)));
+                Ok(())
+            }
+            Ins::Sxth {
+                cond,
+                rd,
+                rm,
+                rotate,
+            } => {
+                let m = self.regs.get(rm)?.rotate_right(*rotate) as i16 as i32 as u32;
+                self.regs.set(rd, (m));
+                Ok(())
+            }
         }
     }
 }
