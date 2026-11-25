@@ -113,7 +113,24 @@ impl Cpu {
                 self.regs.set(rd, result);
                 Ok(())
             }
-            Ins::Asr { .. } => todo!("ASR instruction apparently not present in ARMv4T"),
+            Ins::Asr {
+                s,
+                thumb,
+                cond,
+                rd,
+                rn,
+                op2,
+            } => {
+                self.regs.set(
+                    rd,
+                    self.regs
+                        .shift_op(&self.regs.op2shift(op2)?, &unarm::ShiftOp::Asr, rd)?,
+                );
+                if *s {
+                    todo!()
+                }
+                Ok(())
+            }
             Ins::B { cond, target } => {
                 self.regs.set(&unarm::Reg::Pc, target.addr);
                 Ok(())
@@ -1317,6 +1334,8 @@ impl Cpu {
                 self.regs.set(rd, (m));
                 Ok(())
             }
+            Ins::Teq{cond, rn, op2} => todo!(),
+            Ins::Tst{cond, rn, op2} => todo!(),
         }
     }
 }
