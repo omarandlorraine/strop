@@ -1334,8 +1334,245 @@ impl Cpu {
                 self.regs.set(rd, (m));
                 Ok(())
             }
-            Ins::Teq{cond, rn, op2} => todo!(),
-            Ins::Tst{cond, rn, op2} => todo!(),
+            Ins::Teq { cond, rn, op2 } => todo!(),
+            Ins::Tst { cond, rn, op2 } => todo!(),
+            Ins::Uadd16 { cond, rd, rm, rn } => {
+                let rm = to_halfwords(self.regs.get(rm)?);
+                let rn = to_halfwords(self.regs.get(rn)?);
+                self.regs.set(
+                    rd,
+                    from_halfwords(rm.0.saturating_add(rn.0), rm.1.saturating_add(rn.1)),
+                );
+                Ok(())
+            }
+            Ins::Uadd8 { cond, rd, rm, rn } => {
+                let rm = to_bytes(self.regs.get(rm)?);
+                let rn = to_bytes(self.regs.get(rn)?);
+                self.regs.set(
+                    rd,
+                    (rm.0.saturating_add(rn.0) as u32
+                        | (rn.1.saturating_add(rn.1) as u32) << 8
+                        | (rn.2.saturating_add(rn.2) as u32) << 16
+                        | (rn.3.saturating_add(rn.3) as u32) << 24),
+                );
+                Ok(())
+            }
+            Ins::Uasx { cond, rd, rn, rm } => {
+                let rm = to_halfwords(self.regs.get(rm)?);
+                let rn = to_halfwords(self.regs.get(rn)?);
+                self.regs.set(
+                    rd,
+                    from_halfwords(rm.1.saturating_add(rn.0), rm.0.saturating_sub(rn.1)),
+                );
+                Ok(())
+            }
+            Ins::Udf { .. } => Err(ExecutionError::UndefinedInstruction),
+            Ins::Uhadd16 { cond, rd, rn, rm } => {
+                let m = to_halfwords(self.regs.get(rm)?);
+                let n = to_halfwords(self.regs.get(rn)?);
+                self.regs.set(
+                    rd,
+                    from_halfwords((m.0 >> 1) + (n.0 >> 1), (m.1 >> 1) + (n.1 >> 1)),
+                );
+                Ok(())
+            }
+            Ins::Uhadd8 { cond, rd, rm, rn } => {
+                let rm = to_bytes(self.regs.get(rm)?);
+                let rn = to_bytes(self.regs.get(rn)?);
+                self.regs.set(
+                    rd,
+                    (((rm.0 >> 1) + (rn.0 >> 1)) as u32)
+                        | (((rm.1 >> 1) + (rn.1 >> 1)) as u32) << 8
+                        | (((rm.2 >> 1) + (rn.2 >> 1)) as u32) << 16
+                        | (((rm.3 >> 1) + (rn.3 >> 1)) as u32) << 24,
+                );
+                Ok(())
+            }
+            Ins::Uhasx { cond, rd, rn, rm } => {
+                let rm = to_halfwords(self.regs.get(rm)?);
+                let rn = to_halfwords(self.regs.get(rn)?);
+                self.regs.set(
+                    rd,
+                    from_halfwords(
+                        (rm.1 >> 1).wrapping_add((rn.0 >> 1)),
+                        (rm.0 >> 1).wrapping_sub((rn.1 >> 1)),
+                    ),
+                );
+                Ok(())
+            }
+            Ins::Uhsax { cond, rd, rn, rm } => {
+                let rm = to_halfwords(self.regs.get(rm)?);
+                let rn = to_halfwords(self.regs.get(rn)?);
+                self.regs.set(
+                    rd,
+                    from_halfwords(
+                        (rm.1 >> 1).wrapping_sub((rn.0 >> 1)),
+                        (rm.0 >> 1).wrapping_add((rn.1 >> 1)),
+                    ),
+                );
+                Ok(())
+            }
+            Ins::Uhsub16 { cond, rd, rm, rn } => {
+                let rm = to_halfwords(self.regs.get(rm)?);
+                let rn = to_halfwords(self.regs.get(rn)?);
+                self.regs.set(
+                    rd,
+                    from_halfwords(
+                        (rm.0 >> 1).wrapping_sub((rn.0 >> 1)),
+                        (rm.1 >> 1).wrapping_sub((rn.1 >> 1)),
+                    ),
+                );
+                Ok(())
+            }
+            Ins::Uhsub8 { cond, rd, rm, rn } => {
+                let rm = to_bytes(self.regs.get(rm)?);
+                let rn = to_bytes(self.regs.get(rn)?);
+                self.regs.set(
+                    rd,
+                    ((rm.0 >> 1).wrapping_sub((rm.0 >> 1)) as u32
+                        | ((rn.1 >> 1).wrapping_sub((rn.1 >> 1)) as u32) << 8
+                        | ((rn.2 >> 1).wrapping_sub((rn.2 >> 1)) as u32) << 16
+                        | ((rn.3 >> 1).wrapping_sub((rn.3 >> 1)) as u32) << 24),
+                );
+                Ok(())
+            }
+            Ins::Umaal {
+                cond,
+                rd_lo,
+                rd_hi,
+                rn,
+                rm,
+            } => {
+                let m = self.regs.get(rm)? as u64;
+                let n = self.regs.get(rn)? as u64;
+                let a = self.regs.getlong(rd_hi, rd_lo)?;
+                let result = ((m * n) as i64) + a;
+                self.regs.setlong(rd_hi, rd_lo, result);
+                Ok(())
+            }
+            Ins::Umlal {
+                cond,
+                rd_lo,
+                rd_hi,
+                rn,
+                rm,
+                s,
+            } => {
+                let m = self.regs.get(rm)? as u64;
+                let n = self.regs.get(rn)? as u64;
+                let result = m
+                    .wrapping_mul(n)
+                    .wrapping_add(self.regs.get(rd_lo)? as u64)
+                    .wrapping_add(self.regs.get(rd_hi)? as u64);
+                self.regs
+                    .setlong(rd_hi, rd_lo, result.try_into().unwrap_or_default());
+                Ok(())
+            }
+            Ins::Umull {
+                cond,
+                rd_lo,
+                rd_hi,
+                rn,
+                rm,
+                s,
+            } => {
+                let m = self.regs.get(rm)? as u64;
+                let n = self.regs.get(rn)? as u64;
+                let result = m.wrapping_mul(n);
+                self.regs
+                    .setlong(rd_hi, rd_lo, result.try_into().unwrap_or_default());
+                Ok(())
+            }
+            Ins::Uqadd16 { cond, rd, rm, rn } => {
+                // TODO: set Q flag when this calculation saturates
+                let rm = to_halfwords(self.regs.get(rm)?);
+                let rn = to_halfwords(self.regs.get(rn)?);
+                self.regs.set(
+                    rd,
+                    from_halfwords(rm.0.saturating_add(rn.0), rm.1.saturating_add(rn.1)),
+                );
+                Ok(())
+            }
+            Ins::Uqadd8 { cond, rd, rm, rn } => {
+                // TODO: set Q flag when this calculation saturates
+                let rm = to_bytes(self.regs.get(rm)?);
+                let rn = to_bytes(self.regs.get(rn)?);
+                self.regs.set(
+                    rd,
+                    (rm.0.saturating_add(rn.0) as u32
+                        | (rn.1.saturating_add(rn.1) as u32) << 8
+                        | (rn.2.saturating_add(rn.2) as u32) << 16
+                        | (rn.3.saturating_add(rn.3) as u32) << 24),
+                );
+                Ok(())
+            }
+            Ins::Uqasx { cond, rd, rn, rm } => {
+                let rm = to_halfwords(self.regs.get(rm)?);
+                let rn = to_halfwords(self.regs.get(rn)?);
+                self.regs.set(
+                    rd,
+                    from_halfwords(rm.1.saturating_add(rn.0), rm.0.saturating_sub(rn.1)),
+                );
+                Ok(())
+            }
+            Ins::Uqsax { cond, rd, rn, rm } => {
+                let rm = to_halfwords(self.regs.get(rm)?);
+                let rn = to_halfwords(self.regs.get(rn)?);
+                self.regs.set(
+                    rd,
+                    from_halfwords(rm.1.saturating_sub(rn.0), rm.0.saturating_add(rn.1)),
+                );
+                Ok(())
+            }
+            Ins::Uqsub16 { cond, rd, rm, rn } => {
+                // TODO: set Q flag when this calculation saturates
+                let rm = to_halfwords(self.regs.get(rm)?);
+                let rn = to_halfwords(self.regs.get(rn)?);
+                self.regs.set(
+                    rd,
+                    from_halfwords(rm.0.saturating_sub(rn.0), rm.1.saturating_sub(rn.1)),
+                );
+                Ok(())
+            }
+            Ins::Uqsub8 { cond, rd, rm, rn } => {
+                // TODO: set Q flag when this calculation saturates
+                let rm = to_bytes(self.regs.get(rm)?);
+                let rn = to_bytes(self.regs.get(rn)?);
+                self.regs.set(
+                    rd,
+                    (rm.0.saturating_sub(rn.0) as u32
+                        | (rn.1.saturating_sub(rn.1) as u32) << 8
+                        | (rn.2.saturating_sub(rn.2) as u32) << 16
+                        | (rn.3.saturating_sub(rn.3) as u32) << 24),
+                );
+                Ok(())
+            }
+            Ins::Usad8 { cond, rd, rn, rm } => {
+                let m = to_bytes(self.regs.get(rm)?);
+                let n = to_bytes(self.regs.get(rn)?);
+                let b0 = (m.0 as i8).wrapping_sub(n.0 as i8).abs() as u32;
+                let b1 = (m.1 as i8).wrapping_sub(n.1 as i8).abs() as u32;
+                let b2 = (m.2 as i8).wrapping_sub(n.2 as i8).abs() as u32;
+                let b3 = (m.3 as i8).wrapping_sub(n.3 as i8).abs() as u32;
+
+                self.regs.set( rd, b0 + b1 + b2+b3);
+                Ok(())
+            }
+            Ins::Usada8 { cond, rd, rn, rm ,ra} => {
+                let m = to_bytes(self.regs.get(rm)?);
+                let n = to_bytes(self.regs.get(rn)?);
+                let b0 = (m.0 as i8).wrapping_sub(n.0 as i8).abs() as u32;
+                let b1 = (m.1 as i8).wrapping_sub(n.1 as i8).abs() as u32;
+                let b2 = (m.2 as i8).wrapping_sub(n.2 as i8).abs() as u32;
+                let b3 = (m.3 as i8).wrapping_sub(n.3 as i8).abs() as u32;
+                self.regs.set( rd, self.regs.get(ra)?.wrapping_add(b0 + b1 + b2+b3));
+
+                self.regs.set(
+                    rd,
+                    (b0 as u32 | (b1 as u32) << 8 | (b2 as u32) << 16 | (b3 as u32) << 24),
+                );
+                Ok(())
+            }
         }
     }
 }

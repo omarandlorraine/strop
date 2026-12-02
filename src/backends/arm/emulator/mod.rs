@@ -10,6 +10,7 @@ pub enum ExecutionError {
     UnalignedRead,
     WrongModeBits,
     Breakpoint(u8),
+    UndefinedInstruction,
 }
 
 impl From<register_file::RegisterError> for ExecutionError {
