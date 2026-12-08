@@ -274,6 +274,11 @@ impl RegisterFile {
         }
     }
 
+    pub fn shiftimm(&self, shim: &unarm::ShiftImm) -> Result<u32, RegisterError> {
+        use unarm::ShiftImm;
+            let ShiftImm { rm, imm, shift_op } = shim;
+        self.shift_op(imm, shift_op, rm)
+    }
     pub fn op2shift(&self, o: &unarm::Op2Shift) -> Result<u32, RegisterError> {
         use unarm::Op2Imm;
         use unarm::Op2Shift;
@@ -288,12 +293,11 @@ impl RegisterFile {
 
     pub fn op2(&self, o: &Op2) -> Result<u32, RegisterError> {
         use unarm::Op2Imm;
-        use unarm::ShiftImm;
         use unarm::ShiftOp;
         use unarm::ShiftReg;
         match o {
             Op2::Imm(Op2Imm { imm, rotate_imm: _ }) => Ok(*imm),
-            Op2::ShiftImm(ShiftImm { rm, imm, shift_op }) => self.shift_op(imm, shift_op, rm),
+            Op2::ShiftImm(shim) => self.shiftimm(shim),
             Op2::ShiftReg(ShiftReg { rm, rs, shift_op }) => {
                 self.shift_op(&self.get(rs)?, shift_op, rm)
             }

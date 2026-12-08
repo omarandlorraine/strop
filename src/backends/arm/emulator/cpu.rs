@@ -1341,7 +1341,7 @@ impl Cpu {
                 let rn = to_halfwords(self.regs.get(rn)?);
                 self.regs.set(
                     rd,
-                    from_halfwords(rm.0.saturating_add(rn.0), rm.1.saturating_add(rn.1)),
+                    from_halfwords(rm.0.wrapping_add(rn.0), rm.1.wrapping_add(rn.1)),
                 );
                 Ok(())
             }
@@ -1350,10 +1350,10 @@ impl Cpu {
                 let rn = to_bytes(self.regs.get(rn)?);
                 self.regs.set(
                     rd,
-                    (rm.0.saturating_add(rn.0) as u32
-                        | (rn.1.saturating_add(rn.1) as u32) << 8
-                        | (rn.2.saturating_add(rn.2) as u32) << 16
-                        | (rn.3.saturating_add(rn.3) as u32) << 24),
+                    (rm.0.wrapping_add(rn.0) as u32
+                        | (rn.1.wrapping_add(rn.1) as u32) << 8
+                        | (rn.2.wrapping_add(rn.2) as u32) << 16
+                        | (rn.3.wrapping_add(rn.3) as u32) << 24),
                 );
                 Ok(())
             }
@@ -1555,22 +1555,89 @@ impl Cpu {
                 let b2 = (m.2 as i8).wrapping_sub(n.2 as i8).abs() as u32;
                 let b3 = (m.3 as i8).wrapping_sub(n.3 as i8).abs() as u32;
 
-                self.regs.set( rd, b0 + b1 + b2+b3);
+                self.regs.set(rd, b0 + b1 + b2 + b3);
                 Ok(())
             }
-            Ins::Usada8 { cond, rd, rn, rm ,ra} => {
+            Ins::Usada8 {
+                cond,
+                rd,
+                rn,
+                rm,
+                ra,
+            } => {
                 let m = to_bytes(self.regs.get(rm)?);
                 let n = to_bytes(self.regs.get(rn)?);
                 let b0 = (m.0 as i8).wrapping_sub(n.0 as i8).abs() as u32;
                 let b1 = (m.1 as i8).wrapping_sub(n.1 as i8).abs() as u32;
                 let b2 = (m.2 as i8).wrapping_sub(n.2 as i8).abs() as u32;
                 let b3 = (m.3 as i8).wrapping_sub(n.3 as i8).abs() as u32;
-                self.regs.set( rd, self.regs.get(ra)?.wrapping_add(b0 + b1 + b2+b3));
-
+                let result = (b0 + b1 + b2 + b3).wrapping_add(self.regs.get(ra)?);
+                self.regs.set(rd, result)?;
+                Ok(())
+            }
+            Ins::Usat { cond, rd, imm, op2} => {
+                let operand = self.regs.shiftimm(op2)? as i32;
+                let result = if operand <0 {
+                    0
+                } else if operand as u32 > *imm {
+                    *imm
+                } else {
+                    (operand as u32)
+                };
+                self.regs.set(rd, result)?;
+                Ok(())
+            }
+            Ins::Usat16 { cond, rd, rn, imm} => {
+                let imm = *imm as u16;
+                let (l, r) = to_halfwords(self.regs.get(rn)?);
+                let l= if l <0 { 0 } else if l as u16 > imm { imm } else { l as u16 };
+                let r= if r <0 { 0 } else if r as u16 > imm { imm } else { r as u16 };
+                self.regs.set(rd, from_halfwords(l as i16,r as i16))?;
+                Ok(())
+            }
+            Ins::Usax { cond, rd, rn, rm } => {
+                let n = to_halfwords(self.regs.get(rn)?);
+                let m = to_halfwords(self.regs.get(rm)?);
+                let l = m.1.wrapping_add(n.0);
+                let r = m.0.wrapping_add(n.1);
+                self.regs.set(rd, from_halfwords(l, r))?;
+                Ok(())
+            }
+            Ins::Usub16 { cond, rd, rm, rn } => {
+                let rm = to_halfwords(self.regs.get(rm)?);
+                let rn = to_halfwords(self.regs.get(rn)?);
                 self.regs.set(
                     rd,
-                    (b0 as u32 | (b1 as u32) << 8 | (b2 as u32) << 16 | (b3 as u32) << 24),
+                    from_halfwords(rm.0.wrapping_sub(rn.0), rm.1.wrapping_sub(rn.1)),
                 );
+                Ok(())
+            }
+            Ins::Usub8 { cond, rd, rm, rn } => {
+                let rm = to_bytes(self.regs.get(rm)?);
+                let rn = to_bytes(self.regs.get(rn)?);
+                self.regs.set(
+                    rd,
+                    (rm.0.wrapping_sub(rn.0) as u32
+                        | (rn.1.wrapping_sub(rn.1) as u32) << 8
+                        | (rn.2.wrapping_sub(rn.2) as u32) << 16
+                        | (rn.3.wrapping_sub(rn.3) as u32) << 24),
+                );
+                Ok(())
+            }
+            Ins::Uxtab { cond, rd, rn, rm, rotate } => {
+                let n = self.regs.get(rn)? .rotate_right(*rotate) as u8;
+                let result = self.regs.get(rm)?.wrapping_add(n as u32);
+                self.regs.set(rd, result)?;
+                Ok(())
+            }
+            Ins::Uxtab16 { cond, rd, rn, rm, rotate } => {
+                let (l, r) = to_halfwords(self.regs.get(rn)?.rotate_right(*rotate));
+                let (l, r) = (l &0xff, r&0xff);
+                let (ml, mr) = to_halfwords(self.regs.get(rm)?);
+                let (rl, rr) = (
+                    ml.wrapping_add(l),
+                    mr.wrapping_add(r));
+                self.regs.set(rd, from_halfwords(rl as i16,rr as i16))?;
                 Ok(())
             }
         }
