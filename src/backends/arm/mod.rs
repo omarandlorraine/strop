@@ -1,8 +1,8 @@
 //! A backend for strop, targetting 32-bit ARMs.
+mod aapcs32;
 mod arm_instructions;
 mod emulator;
 mod thumb_instructions;
-mod aapcs32;
 use crate::StaticAnalysis;
 pub use arm_instructions::ArmInstruction;
 pub use thumb_instructions::ThumbInstruction;

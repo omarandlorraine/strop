@@ -1,8 +1,8 @@
 use super::ExecutionError;
 use super::Memory;
 use super::MemoryError;
-use super::RegisterFile;
 use super::RegisterError;
+use super::RegisterFile;
 use unarm::Ins;
 
 /// Shamelessly stolen from armagnac

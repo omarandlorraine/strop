@@ -3,8 +3,8 @@ pub use memory::Memory;
 pub use memory::MemoryError;
 
 mod register_file;
-pub use register_file::RegisterFile;
 pub use register_file::RegisterError;
+pub use register_file::RegisterFile;
 
 mod cpu;
 pub use cpu::Cpu;
@@ -22,9 +22,7 @@ pub enum ExecutionError {
 impl From<RegisterError> for ExecutionError {
     fn from(e: RegisterError) -> Self {
         match e {
-            RegisterError::UninitializedRegister => {
-                Self::ReadFromUninitializedRegister
-            }
+            RegisterError::UninitializedRegister => Self::ReadFromUninitializedRegister,
             RegisterError::WrongModeBits => Self::WrongModeBits,
         }
     }

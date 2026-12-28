@@ -97,11 +97,11 @@ impl Default for Aapcs32Runner {
     fn default() -> Self {
         Self {
             cpu: crate::backends::arm::emulator::Cpu::new(
-                     crate::backends::arm::emulator::RegisterFile::default(),
-                     crate::backends::arm::emulator::Memory::default(),
-                 ),
-                 arg: 0,
-                 val: 0,
+                crate::backends::arm::emulator::RegisterFile::default(),
+                crate::backends::arm::emulator::Memory::default(),
+            ),
+            arg: 0,
+            val: 0,
         }
     }
 }
@@ -163,7 +163,7 @@ impl crate::test::GetReturnValues for Aapcs32Runner {
 impl Aapcs32Runner {
     pub fn call_subroutine(&mut self, subroutine: &crate::Sequence<Instruction>) -> RunResult<()> {
         use crate::RunError;
-        use crate::backends::arm::emulator::Cpu;
+
         use unarm::Reg;
 
         // Write the subroutine to the beginning of the emulated CPU's address space
@@ -204,7 +204,7 @@ impl Aapcs32Runner {
     }
     fn put_argument(&mut self, arg: u32) -> RunResult<()> {
         use unarm::Reg;
-        const REGS: [Reg;4] = [Reg::R0, Reg::R1,Reg::R2,Reg::R3];
+        const REGS: [Reg; 4] = [Reg::R0, Reg::R1, Reg::R2, Reg::R3];
         let r = if (0..5).contains(&self.arg) {
             self.cpu.register_set(REGS[self.arg], arg);
             Ok(())
