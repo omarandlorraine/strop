@@ -1265,7 +1265,7 @@ impl Cpu {
                 rm,
                 rotate,
             } => {
-                let m = self.regs.get(rm)?.rotate_right(*rotate) & 0xff as i8 as i32 as u32;
+                let m = self.regs.get(rm)?.rotate_right(*rotate) as i8 as i32 as u32;
                 let result = self.regs.get(rn)?.wrapping_add(m);
                 self.regs.set(rd, result)?;
                 Ok(())
@@ -1640,6 +1640,29 @@ impl Cpu {
                 self.regs.set(rd, from_halfwords(rl as i16,rr as i16))?;
                 Ok(())
             }
+            Ins::Uxtah{ cond, rd, rn, rm, rotate} => {
+                let n = self.regs.get(rn)? .rotate_right(*rotate) as i16 as i32 as u32;
+                let result = self.regs.get(rm)?.wrapping_add(n);
+                self.regs.set(rd, result)?;
+                Ok(())
+            }
+            Ins::Uxtb { cond, rd, rm, rotate } => {
+                let n = self.regs.get(rm)? .rotate_right(*rotate) as i8 as i32 as u32;
+                self.regs.set(rd, n)?;
+                Ok(())
+            }
+            Ins::Uxtb16 { cond, rd, rm, rotate } => {
+                let (l, r) = to_halfwords(self.regs.get(rm)?.rotate_right(*rotate));
+                let (l, r) = (l &0xff, r&0xff);
+                self.regs.set(rd, from_halfwords(l as i16,r as i16))?;
+                Ok(())
+            }
+            Ins::Uxth { cond, rd, rm, rotate } => {
+                let n = self.regs.get(rm)? .rotate_right(*rotate) as i16 as i32 as u32;
+                self.regs.set(rd, n)?;
+                Ok(())
+            }
+            _=> todo!(),
         }
     }
 }
