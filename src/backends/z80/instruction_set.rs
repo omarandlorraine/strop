@@ -8,8 +8,8 @@ pub struct Instruction([u8; 5]);
 
 impl Instruction {
     fn incr_at_offset(&mut self, offset: usize) {
-        for o in (offset + 1)..5 {
-            self.0[o] = 0;
+        for b in self.0.iter_mut().skip(offset + 1) {
+            *b = 0;
         }
         if let Some(nb) = self.0[offset].checked_add(1) {
             self.0[offset] = nb;
