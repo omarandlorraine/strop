@@ -6,7 +6,6 @@ edition = "2024"
 description = "stochastically generates machine code"
 license = "MIT"
 repository = "https://github.com/omarandlorraine/strop"
-homepage = "https://github.com/omarandlorraine/strop"
 
 [features]
 default = ["arm", "armv4t", "m6502", "z80", "mips", "sm83", "i8080"]
