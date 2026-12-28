@@ -257,7 +257,7 @@ impl RegisterFile {
 
     pub fn get_addr_ldr_str(&mut self, a: &unarm::AddrLdrStr) -> Result<u32, RegisterError> {
         use unarm::AddrLdrStr;
-        use unarm::LdrStrOffset;
+
         match a {
             AddrLdrStr::Post(post) => self.get_addr_ldr_str_post(post),
             AddrLdrStr::Pre {
@@ -265,7 +265,7 @@ impl RegisterFile {
                 offset,
                 writeback,
             } => {
-                let address = self.get(rn)?.wrapping_add(self.get_offset(offset)? as u32);
+                let address = self.get(rn)?.wrapping_add(self.get_offset(offset)?);
                 if *writeback {
                     self.set(rn, address);
                 }
@@ -276,15 +276,12 @@ impl RegisterFile {
 
     pub fn shiftimm(&self, shim: &unarm::ShiftImm) -> Result<u32, RegisterError> {
         use unarm::ShiftImm;
-            let ShiftImm { rm, imm, shift_op } = shim;
+        let ShiftImm { rm, imm, shift_op } = shim;
         self.shift_op(imm, shift_op, rm)
     }
     pub fn op2shift(&self, o: &unarm::Op2Shift) -> Result<u32, RegisterError> {
-        use unarm::Op2Imm;
         use unarm::Op2Shift;
-        use unarm::ShiftImm;
-        use unarm::ShiftOp;
-        use unarm::ShiftReg;
+
         match o {
             Op2Shift::Imm(imm) => Ok(*imm),
             Op2Shift::Reg(r) => self.get(r),
@@ -293,7 +290,7 @@ impl RegisterFile {
 
     pub fn op2(&self, o: &Op2) -> Result<u32, RegisterError> {
         use unarm::Op2Imm;
-        use unarm::ShiftOp;
+
         use unarm::ShiftReg;
         match o {
             Op2::Imm(Op2Imm { imm, rotate_imm: _ }) => Ok(*imm),
