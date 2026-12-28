@@ -3,6 +3,7 @@ use std::collections::HashMap;
 #[derive(Default)]
 pub struct Memory(HashMap<u32, u8>);
 
+#[derive(Debug)]
 pub enum MemoryError {
     UnalignedAccess,
     UninitializedLocation,
@@ -24,6 +25,7 @@ fn align32(address: u32) -> Result<(), MemoryError> {
     }
 }
 
+#[allow(dead_code)]
 impl Memory {
     pub fn get8(&self, addr: u32) -> Result<u8, MemoryError> {
         if let Some(value) = self.0.get(&addr) {

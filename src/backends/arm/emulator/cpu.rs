@@ -94,7 +94,7 @@ impl Cpu {
                 if *s {
                     todo!();
                 }
-                self.regs.set(rd, result);
+                self.regs.set(rd, result)?;
                 Ok(())
             }
             Ins::Adc {
@@ -111,7 +111,7 @@ impl Cpu {
                 if *s {
                     todo!();
                 }
-                self.regs.set(rd, result);
+                self.regs.set(rd, result)?;
                 Ok(())
             }
             Ins::And {
@@ -128,7 +128,7 @@ impl Cpu {
                 if *s {
                     todo!();
                 }
-                self.regs.set(rd, result);
+                self.regs.set(rd, result)?;
                 Ok(())
             }
             Ins::Asr {
@@ -143,14 +143,14 @@ impl Cpu {
                     rd,
                     self.regs
                         .shift_op(&self.regs.op2shift(op2)?, &unarm::ShiftOp::Asr, rd)?,
-                );
+                )?;
                 if *s {
                     todo!()
                 }
                 Ok(())
             }
             Ins::B { cond: _, target } => {
-                self.regs.set(&unarm::Reg::Pc, target.addr);
+                self.regs.set(&unarm::Reg::Pc, target.addr)?;
                 Ok(())
             }
             Ins::Bic {
@@ -167,14 +167,14 @@ impl Cpu {
                 if *s {
                     todo!();
                 }
-                self.regs.set(rd, result);
+                self.regs.set(rd, result)?;
                 Ok(())
             }
             Ins::Bkpt { imm } => Err(ExecutionError::Breakpoint(*imm as u8)),
             Ins::Bl { cond: _, target } => {
                 self.regs
-                    .set(&unarm::Reg::Lr, self.regs.get(&unarm::Reg::Pc)?);
-                self.regs.set(&unarm::Reg::Pc, target.addr);
+                    .set(&unarm::Reg::Lr, self.regs.get(&unarm::Reg::Pc)?)?;
+                self.regs.set(&unarm::Reg::Pc, target.addr)?;
                 // TODO: might need to switch to thumb mode or something
                 Ok(())
             }
@@ -183,12 +183,12 @@ impl Cpu {
                     unarm::BlxTarget::Direct(target) => target.addr,
                     unarm::BlxTarget::Indirect(reg) => self.regs.get(reg)?,
                 };
-                self.regs.set(&unarm::Reg::Pc, target);
+                self.regs.set(&unarm::Reg::Pc, target)?;
                 // TODO: might need to switch to thumb mode or something
                 Ok(())
             }
             Ins::Bx { cond: _, rm } => {
-                self.regs.set(&unarm::Reg::Pc, self.regs.get(rm)?);
+                self.regs.set(&unarm::Reg::Pc, self.regs.get(rm)?)?;
                 // TODO: might need to switch to thumb mode or something
                 Ok(())
             }
@@ -197,7 +197,7 @@ impl Cpu {
             Ins::Cdp2 { .. } => unimplemented!("coprocessors unimplemented (for now?)"),
             Ins::Clrex {} => todo!("what is Clrex"),
             Ins::Clz { cond: _, rd, rm } => {
-                self.regs.set(rd, self.regs.get(rm)?.leading_zeros());
+                self.regs.set(rd, self.regs.get(rm)?.leading_zeros())?;
                 Ok(())
             }
             Ins::Cmn { cond: _, rn, op2 } => {
@@ -235,7 +235,7 @@ impl Cpu {
                 if *s {
                     todo!();
                 }
-                self.regs.set(rd, result);
+                self.regs.set(rd, result)?;
                 Ok(())
             }
             Ins::Ldc { .. } => unimplemented!("coprocessors unimplemented (for now?)"),
@@ -279,24 +279,24 @@ impl Cpu {
                     self.regs.set(&reg, word)?;
                 }
                 if *writeback {
-                    self.regs.set(rn, addr);
+                    self.regs.set(rn, addr)?;
                 }
                 Ok(())
             }
             Ins::Ldr { cond: _, rd, addr } => {
                 let addr = self.regs.get_addr_ldr_str(addr)?;
-                self.regs.set(rd, self.memory.get32(addr)?);
+                self.regs.set(rd, self.memory.get32(addr)?)?;
                 Ok(())
             }
             Ins::Ldrb { cond: _, rd, addr } => {
                 let addr = self.regs.get_addr_ldr_str(addr)?;
-                self.regs.set(rd, self.memory.get8(addr)? as u32);
+                self.regs.set(rd, self.memory.get8(addr)? as u32)?;
                 Ok(())
             }
             Ins::Ldrbt { cond: _, rd, addr } => {
                 // TODO: what is the difference between this and ldrb?
                 let addr = self.regs.get_addr_ldr_str_post(addr)?;
-                self.regs.set(rd, self.memory.get8(addr)? as u32);
+                self.regs.set(rd, self.memory.get8(addr)? as u32)?;
                 Ok(())
             }
             Ins::Ldrd {
@@ -306,8 +306,8 @@ impl Cpu {
                 addr,
             } => {
                 let addr = self.regs.get_addr_misc_load(addr)?;
-                self.regs.set(rd, self.memory.get32(addr)?);
-                self.regs.set(rd2, self.memory.get32(addr + 4)?);
+                self.regs.set(rd, self.memory.get32(addr)?)?;
+                self.regs.set(rd2, self.memory.get32(addr + 4)?)?;
                 Ok(())
             }
             // these appear to be synchronization primitives
@@ -316,25 +316,25 @@ impl Cpu {
             }
             Ins::Ldrh { cond: _, rd, addr } => {
                 let addr = self.regs.get_addr_misc_load(addr)?;
-                self.regs.set(rd, self.memory.get16(addr)? as u32);
+                self.regs.set(rd, self.memory.get16(addr)? as u32)?;
                 Ok(())
             }
             Ins::Ldrsb { cond: _, rd, addr } => {
                 let addr = self.regs.get_addr_misc_load(addr)?;
                 self.regs
-                    .set(rd, self.memory.get8(addr)? as i8 as i32 as u32);
+                    .set(rd, self.memory.get8(addr)? as i8 as i32 as u32)?;
                 Ok(())
             }
             Ins::Ldrsh { cond: _, rd, addr } => {
                 let addr = self.regs.get_addr_misc_load(addr)?;
                 self.regs
-                    .set(rd, self.memory.get16(addr)? as i16 as i32 as u32);
+                    .set(rd, self.memory.get16(addr)? as i16 as i32 as u32)?;
                 Ok(())
             }
             Ins::Ldrt { cond: _, rd, addr } => {
                 // TODO: what is the difference between this and ldr?
                 let addr = self.regs.get_addr_ldr_str_post(addr)?;
-                self.regs.set(rd, self.memory.get32(addr)?);
+                self.regs.set(rd, self.memory.get32(addr)?)?;
                 Ok(())
             }
             Ins::Lsl {
@@ -349,7 +349,7 @@ impl Cpu {
                     rd,
                     self.regs
                         .shift_op(&self.regs.op2shift(op2)?, &unarm::ShiftOp::Lsl, rd)?,
-                );
+                )?;
                 if *s {
                     todo!()
                 }
@@ -367,7 +367,7 @@ impl Cpu {
                     rd,
                     self.regs
                         .shift_op(&self.regs.op2shift(op2)?, &unarm::ShiftOp::Lsr, rd)?,
-                );
+                )?;
                 if *s {
                     todo!()
                 }
@@ -390,7 +390,7 @@ impl Cpu {
                         .get(rn)?
                         .wrapping_mul(self.regs.get(rm)?)
                         .wrapping_add(self.regs.get(ra)?),
-                );
+                )?;
                 if *s {
                     todo!()
                 }
@@ -403,7 +403,7 @@ impl Cpu {
                 rd,
                 op2,
             } => {
-                self.regs.set(rd, self.regs.op2(op2)?);
+                self.regs.set(rd, self.regs.op2(op2)?)?;
                 if *s {
                     todo!()
                 }
@@ -422,7 +422,7 @@ impl Cpu {
                 rm,
             } => {
                 self.regs
-                    .set(rd, self.regs.get(rn)?.wrapping_mul(self.regs.get(rm)?));
+                    .set(rd, self.regs.get(rn)?.wrapping_mul(self.regs.get(rm)?))?;
                 if *s {
                     todo!()
                 }
@@ -435,7 +435,7 @@ impl Cpu {
                 rd,
                 op2,
             } => {
-                self.regs.set(rd, !self.regs.op2(op2)?);
+                self.regs.set(rd, !self.regs.op2(op2)?)?;
                 if *s {
                     todo!()
                 }
@@ -443,7 +443,7 @@ impl Cpu {
             }
             Ins::Neg { rd, rm } => {
                 // TODO: what's the difference between this and mvn?
-                self.regs.set(rd, !self.regs.get(rm)?);
+                self.regs.set(rd, !self.regs.get(rm)?)?;
                 Ok(())
             }
             Ins::Nop { cond: _ } => Ok(()),
@@ -461,7 +461,7 @@ impl Cpu {
                 if *s {
                     todo!();
                 }
-                self.regs.set(rd, result);
+                self.regs.set(rd, result)?;
                 Ok(())
             }
             Ins::Pkhbt {
@@ -476,7 +476,7 @@ impl Cpu {
                 self.regs.set(
                     rd,
                     (self.regs.get(rn)? & 0x0000_ffff) | (shifted_rm & 0xffff_0000),
-                );
+                )?;
                 Ok(())
             }
             Ins::Pkhtb {
@@ -491,7 +491,7 @@ impl Cpu {
                 self.regs.set(
                     rd,
                     (self.regs.get(rn)? & 0xffff_0000) | (shifted_rm & 0x0000_ffff),
-                );
+                )?;
                 Ok(())
             }
             Ins::Pld { .. } => {
@@ -529,7 +529,7 @@ impl Cpu {
             } => {
                 // TODO: set Q flag when this calculation saturates
                 self.regs
-                    .set(rd, self.regs.get(rn)?.saturating_add(self.regs.get(rm)?));
+                    .set(rd, self.regs.get(rn)?.saturating_add(self.regs.get(rm)?))?;
                 Ok(())
             }
             Ins::Qadd16 {
@@ -544,7 +544,7 @@ impl Cpu {
                 self.regs.set(
                     rd,
                     from_halfwords(rm.0.saturating_add(rn.0), rm.1.saturating_add(rn.1)),
-                );
+                )?;
                 Ok(())
             }
             Ins::Qadd8 {
@@ -562,7 +562,7 @@ impl Cpu {
                         | (rn.1.saturating_add(rn.1) as u32) << 8
                         | (rn.2.saturating_add(rn.2) as u32) << 16
                         | (rn.3.saturating_add(rn.3) as u32) << 24,
-                );
+                )?;
                 Ok(())
             }
             Ins::Qasx {
@@ -576,7 +576,7 @@ impl Cpu {
                 self.regs.set(
                     rd,
                     from_halfwords(rm.1.saturating_add(rn.0), rm.0.saturating_sub(rn.1)),
-                );
+                )?;
                 Ok(())
             }
             Ins::Qdadd {
@@ -588,7 +588,7 @@ impl Cpu {
                 // The Q flag is not handled corerctly (or at all) here
                 let doubled = self.regs.get(rd)?.saturating_mul(2);
                 let added = self.regs.get(rm)?.saturating_add(doubled);
-                self.regs.set(rd, added);
+                self.regs.set(rd, added)?;
                 Ok(())
             }
             Ins::Qdsub {
@@ -600,7 +600,7 @@ impl Cpu {
                 // The Q flag is not handled corerctly (or at all) here
                 let doubled = self.regs.get(rd)?.saturating_mul(2);
                 let added = self.regs.get(rm)?.saturating_sub(doubled);
-                self.regs.set(rd, added);
+                self.regs.set(rd, added)?;
                 Ok(())
             }
             Ins::Qsax {
@@ -614,7 +614,7 @@ impl Cpu {
                 self.regs.set(
                     rd,
                     from_halfwords(rm.1.saturating_sub(rn.0), rm.0.saturating_add(rn.1)),
-                );
+                )?;
                 Ok(())
             }
             Ins::Qsub {
@@ -625,7 +625,7 @@ impl Cpu {
             } => {
                 // TODO: set Q flag when this calculation saturates
                 self.regs
-                    .set(rd, self.regs.get(rn)?.saturating_sub(self.regs.get(rm)?));
+                    .set(rd, self.regs.get(rn)?.saturating_sub(self.regs.get(rm)?))?;
                 Ok(())
             }
             Ins::Qsub16 {
@@ -640,7 +640,7 @@ impl Cpu {
                 self.regs.set(
                     rd,
                     from_halfwords(rm.0.saturating_sub(rn.0), rm.1.saturating_sub(rn.1)),
-                );
+                )?;
                 Ok(())
             }
             Ins::Qsub8 {
@@ -666,24 +666,24 @@ impl Cpu {
                         | (rn.1.saturating_sub(rn.1) as u32) << 8
                         | (rn.2.saturating_sub(rn.2) as u32) << 16
                         | (rn.3.saturating_sub(rn.3) as u32) << 24,
-                );
+                )?;
                 Ok(())
             }
             Ins::Rev { cond: _, rd, rm } => {
                 self.regs
-                    .set(rd, u32::from_be_bytes(self.regs.get(rm)?.to_le_bytes()));
+                    .set(rd, u32::from_be_bytes(self.regs.get(rm)?.to_le_bytes()))?;
                 Ok(())
             }
             Ins::Rev16 { cond: _, rd, rm } => {
                 let src = self.regs.get(rm)?.to_le_bytes();
                 self.regs
-                    .set(rd, u32::from_le_bytes([src[1], src[0], src[3], src[2]]));
+                    .set(rd, u32::from_le_bytes([src[1], src[0], src[3], src[2]]))?;
                 Ok(())
             }
             Ins::Revsh { cond: _, rd, rm } => {
                 let src = (self.regs.get(rm)? as u16).to_le_bytes();
                 self.regs
-                    .set(rd, i16::from_le_bytes([src[1], src[0]]) as i32 as u32);
+                    .set(rd, i16::from_le_bytes([src[1], src[0]]) as i32 as u32)?;
                 Ok(())
             }
             Ins::Rfe { .. } => unimplemented!(),
@@ -699,7 +699,7 @@ impl Cpu {
                     rd,
                     self.regs
                         .shift_op(&self.regs.op2shift(op2)?, &unarm::ShiftOp::Ror, rd)?,
-                );
+                )?;
                 if *s {
                     todo!()
                 }
@@ -719,7 +719,7 @@ impl Cpu {
                 if *s {
                     todo!();
                 }
-                self.regs.set(rd, result);
+                self.regs.set(rd, result)?;
                 Ok(())
             }
             Ins::Rsc {
@@ -735,7 +735,7 @@ impl Cpu {
                 if *s {
                     todo!();
                 }
-                self.regs.set(rd, result);
+                self.regs.set(rd, result)?;
                 Ok(())
             }
             Ins::Sadd16 {
@@ -749,7 +749,7 @@ impl Cpu {
                 self.regs.set(
                     rd,
                     from_halfwords(rm.0.saturating_add(rn.0), rm.1.saturating_add(rn.1)),
-                );
+                )?;
                 Ok(())
             }
             Ins::Sadd8 {
@@ -774,7 +774,7 @@ impl Cpu {
                         | (rn.1.saturating_add(rn.1) as u32) << 8
                         | (rn.2.saturating_add(rn.2) as u32) << 16
                         | (rn.3.saturating_add(rn.3) as u32) << 24,
-                );
+                )?;
                 Ok(())
             }
             Ins::Sasx {
@@ -788,7 +788,7 @@ impl Cpu {
                 self.regs.set(
                     rd,
                     from_halfwords(rm.1.saturating_add(rn.0), rm.0.saturating_sub(rn.1)),
-                );
+                )?;
                 Ok(())
             }
             Ins::Sbc {
@@ -805,7 +805,7 @@ impl Cpu {
                 if *s {
                     todo!();
                 }
-                self.regs.set(rd, result);
+                self.regs.set(rd, result)?;
                 Ok(())
             }
             Ins::Sel { .. } => unimplemented!(),
@@ -822,7 +822,7 @@ impl Cpu {
                 self.regs.set(
                     rd,
                     from_halfwords((m.0 >> 1) + (n.0 >> 1), (m.1 >> 1) + (n.1 >> 1)),
-                );
+                )?;
                 Ok(())
             }
             Ins::Shadd8 {
@@ -839,7 +839,7 @@ impl Cpu {
                         | (((rm.1 >> 1) + (rn.1 >> 1)) as u32) << 8
                         | (((rm.2 >> 1) + (rn.2 >> 1)) as u32) << 16
                         | (((rm.3 >> 1) + (rn.3 >> 1)) as u32) << 24,
-                );
+                )?;
                 Ok(())
             }
             Ins::Shasx {
@@ -856,7 +856,7 @@ impl Cpu {
                         (rm.1 >> 1).saturating_add(rn.0 >> 1),
                         (rm.0 >> 1).saturating_sub(rn.1 >> 1),
                     ),
-                );
+                )?;
                 Ok(())
             }
             Ins::Shsax {
@@ -873,7 +873,7 @@ impl Cpu {
                         (rm.1 >> 1).saturating_sub(rn.0 >> 1),
                         (rm.0 >> 1).saturating_add(rn.1 >> 1),
                     ),
-                );
+                )?;
                 Ok(())
             }
             Ins::Shsub16 {
@@ -890,7 +890,7 @@ impl Cpu {
                         (rm.0 >> 1).saturating_sub(rn.0 >> 1),
                         (rm.1 >> 1).saturating_sub(rn.1 >> 1),
                     ),
-                );
+                )?;
                 Ok(())
             }
             Ins::Shsub8 {
@@ -907,7 +907,7 @@ impl Cpu {
                         | ((rn.1 >> 1).saturating_sub(rn.1 >> 1) as u32) << 8
                         | ((rn.2 >> 1).saturating_sub(rn.2 >> 1) as u32) << 16
                         | ((rn.3 >> 1).saturating_sub(rn.3 >> 1) as u32) << 24,
-                );
+                )?;
                 Ok(())
             }
             Ins::Smla {
@@ -931,7 +931,7 @@ impl Cpu {
                 };
 
                 let result = (rm as i32) * (rn as i32) + (self.regs.get(ra)? as i32);
-                self.regs.set(rd, result as u32);
+                self.regs.set(rd, result as u32)?;
                 Ok(())
             }
             Ins::Smlad {
@@ -952,7 +952,7 @@ impl Cpu {
                 let result = (m.0 as i32 * n.0 as i32)
                     + (m.1 as i32 * n.1 as i32)
                     + (self.regs.get(ra)? as i32);
-                self.regs.set(rd, result as u32);
+                self.regs.set(rd, result as u32)?;
                 Ok(())
             }
             Ins::Smlal {
@@ -967,7 +967,7 @@ impl Cpu {
                 let n = self.regs.get(rn)? as i32 as i64;
                 let a = self.regs.getlong(rd_hi, rd_lo)?;
                 let result = m * n + a;
-                self.regs.setlong(rd_hi, rd_lo, result);
+                self.regs.setlong(rd_hi, rd_lo, result)?;
                 Ok(())
             }
             Ins::SmlalHalf { .. } => todo!("what even is this instruction?"),
@@ -1007,7 +1007,7 @@ impl Cpu {
                 } as i32;
 
                 let result = rm * rn + (self.regs.get(ra)? as i32);
-                self.regs.set(rd, result as u32);
+                self.regs.set(rd, result as u32)?;
                 Ok(())
             }
             Ins::Smlsd {
@@ -1067,7 +1067,7 @@ impl Cpu {
                     } else {
                         product as u64
                     } >> 32) as u32;
-                self.regs.set(rd, result);
+                self.regs.set(rd, result)?;
                 Ok(())
             }
             Ins::Smmls {
@@ -1087,7 +1087,7 @@ impl Cpu {
                     } else {
                         product as u64
                     } >> 32) as u32;
-                self.regs.set(rd, result);
+                self.regs.set(rd, result)?;
                 Ok(())
             }
             Ins::Smmul {
@@ -1105,7 +1105,7 @@ impl Cpu {
                 } else {
                     product as u64
                 } >> 32) as u32;
-                self.regs.set(rd, result);
+                self.regs.set(rd, result)?;
                 Ok(())
             }
             Ins::Smuad {
@@ -1146,7 +1146,7 @@ impl Cpu {
                 };
 
                 let result = (rm as i32) * (rn as i32);
-                self.regs.set(rd, result as u32);
+                self.regs.set(rd, result as u32)?;
                 Ok(())
             }
             Ins::Smull {
@@ -1160,7 +1160,7 @@ impl Cpu {
                 let m = self.regs.get(rm)? as i32 as i64;
                 let n = self.regs.get(rn)? as i32 as i64;
                 let result = m * n;
-                self.regs.setlong(rd_hi, rd_lo, result);
+                self.regs.setlong(rd_hi, rd_lo, result)?;
                 Ok(())
             }
             Ins::Smulw {
@@ -1232,7 +1232,7 @@ impl Cpu {
                 } else {
                     if r > imm { imm } else { r }
                 };
-                self.regs.set(rd, from_halfwords(l, r));
+                self.regs.set(rd, from_halfwords(l, r))?;
                 Ok(())
             }
             Ins::Ssax {
@@ -1246,7 +1246,7 @@ impl Cpu {
                 self.regs.set(
                     rd,
                     from_halfwords(rm.1.saturating_sub(rn.0), rm.0.saturating_add(rn.1)),
-                );
+                )?;
                 Ok(())
             }
             Ins::Ssub16 {
@@ -1260,7 +1260,7 @@ impl Cpu {
                 self.regs.set(
                     rd,
                     from_halfwords(rm.0.saturating_sub(rn.0), rm.1.saturating_sub(rn.1)),
-                );
+                )?;
                 Ok(())
             }
             Ins::Ssub8 {
@@ -1285,7 +1285,7 @@ impl Cpu {
                         | (rn.1.saturating_sub(rn.1) as u32) << 8
                         | (rn.2.saturating_sub(rn.2) as u32) << 16
                         | (rn.3.saturating_sub(rn.3) as u32) << 24,
-                );
+                )?;
                 Ok(())
             }
             Ins::Stc { .. } => unimplemented!(),
@@ -1326,25 +1326,25 @@ impl Cpu {
                     };
                 }
                 if *writeback {
-                    self.regs.set(rn, addr);
+                    self.regs.set(rn, addr)?;
                 }
                 Ok(())
             }
             Ins::Str { cond: _, rd, addr } => {
                 self.memory
-                    .put32(self.regs.get_addr_ldr_str(addr)?, self.regs.get(rd)?);
+                    .put32(self.regs.get_addr_ldr_str(addr)?, self.regs.get(rd)?)?;
                 Ok(())
             }
             Ins::Strb { cond: _, rd, addr } => {
                 self.memory
-                    .put8(self.regs.get_addr_ldr_str(addr)?, self.regs.get(rd)? as u8);
+                    .put8(self.regs.get_addr_ldr_str(addr)?, self.regs.get(rd)? as u8)?;
                 Ok(())
             }
             Ins::Strbt { cond: _, rd, addr } => {
                 self.memory.put8(
                     self.regs.get_addr_ldr_str_post(addr)?,
                     self.regs.get(rd)? as u8,
-                );
+                )?;
                 Ok(())
             }
             Ins::Strd {
@@ -1354,8 +1354,8 @@ impl Cpu {
                 rd2,
             } => {
                 let addr = self.regs.get_addr_misc_load(addr)?;
-                self.memory.put32(addr, self.regs.get(rd)?);
-                self.memory.put32(addr + 4, self.regs.get(rd2)?);
+                self.memory.put32(addr, self.regs.get(rd)?)?;
+                self.memory.put32(addr + 4, self.regs.get(rd2)?)?;
                 Ok(())
             }
             Ins::Strex { .. } => unimplemented!(),
@@ -1364,14 +1364,14 @@ impl Cpu {
             Ins::Strexh { .. } => unimplemented!(),
             Ins::Strt { cond: _, rd, addr } => {
                 self.memory
-                    .put32(self.regs.get_addr_ldr_str_post(addr)?, self.regs.get(rd)?);
+                    .put32(self.regs.get_addr_ldr_str_post(addr)?, self.regs.get(rd)?)?;
                 Ok(())
             }
             Ins::Strh { cond: _, rd, addr } => {
                 self.memory.put8(
                     self.regs.get_addr_misc_load(addr)?,
                     self.regs.get(rd)? as u8,
-                );
+                )?;
                 Ok(())
             }
             Ins::Sub {
@@ -1388,7 +1388,7 @@ impl Cpu {
                 if *s {
                     todo!();
                 }
-                self.regs.set(rd, result);
+                self.regs.set(rd, result)?;
                 Ok(())
             }
             Ins::Svc { .. } => unimplemented!(),
@@ -1422,7 +1422,7 @@ impl Cpu {
                 self.regs.set(
                     rd,
                     from_halfwords(rn.0.saturating_add(left), rn.1.saturating_add(right)),
-                );
+                )?;
                 Ok(())
             }
             Ins::Sxtah {
@@ -1434,7 +1434,7 @@ impl Cpu {
             } => {
                 let m = self.regs.get(rm)?.rotate_right(*rotate) as i16 as i32 as u32;
                 let n = self.regs.get(rn)?;
-                self.regs.set(rd, n.saturating_add(m));
+                self.regs.set(rd, n.saturating_add(m))?;
                 Ok(())
             }
             Ins::Sxtb {
@@ -1444,7 +1444,7 @@ impl Cpu {
                 rotate,
             } => {
                 let m = self.regs.get(rm)?.rotate_right(*rotate) as i8 as i32 as u32;
-                self.regs.set(rd, m);
+                self.regs.set(rd, m)?;
                 Ok(())
             }
             Ins::Sxtb16 {
@@ -1457,7 +1457,7 @@ impl Cpu {
                 let left = (m >> 16 & 0xff) as i8 as i16;
                 let right = (m & 0xff) as i8 as i16;
 
-                self.regs.set(rd, from_halfwords(left, right));
+                self.regs.set(rd, from_halfwords(left, right))?;
                 Ok(())
             }
             Ins::Sxth {
@@ -1467,7 +1467,7 @@ impl Cpu {
                 rotate,
             } => {
                 let m = self.regs.get(rm)?.rotate_right(*rotate) as i16 as i32 as u32;
-                self.regs.set(rd, m);
+                self.regs.set(rd, m)?;
                 Ok(())
             }
             Ins::Teq {
@@ -1491,7 +1491,7 @@ impl Cpu {
                 self.regs.set(
                     rd,
                     from_halfwords(rm.0.wrapping_add(rn.0), rm.1.wrapping_add(rn.1)),
-                );
+                )?;
                 Ok(())
             }
             Ins::Uadd8 {
@@ -1508,7 +1508,7 @@ impl Cpu {
                         | (rn.1.wrapping_add(rn.1) as u32) << 8
                         | (rn.2.wrapping_add(rn.2) as u32) << 16
                         | (rn.3.wrapping_add(rn.3) as u32) << 24,
-                );
+                )?;
                 Ok(())
             }
             Ins::Uasx {
@@ -1522,7 +1522,7 @@ impl Cpu {
                 self.regs.set(
                     rd,
                     from_halfwords(rm.1.saturating_add(rn.0), rm.0.saturating_sub(rn.1)),
-                );
+                )?;
                 Ok(())
             }
             Ins::Udf { .. } => Err(ExecutionError::UndefinedInstruction),
@@ -1537,7 +1537,7 @@ impl Cpu {
                 self.regs.set(
                     rd,
                     from_halfwords((m.0 >> 1) + (n.0 >> 1), (m.1 >> 1) + (n.1 >> 1)),
-                );
+                )?;
                 Ok(())
             }
             Ins::Uhadd8 {
@@ -1554,7 +1554,7 @@ impl Cpu {
                         | (((rm.1 >> 1) + (rn.1 >> 1)) as u32) << 8
                         | (((rm.2 >> 1) + (rn.2 >> 1)) as u32) << 16
                         | (((rm.3 >> 1) + (rn.3 >> 1)) as u32) << 24,
-                );
+                )?;
                 Ok(())
             }
             Ins::Uhasx {
@@ -1571,7 +1571,7 @@ impl Cpu {
                         (rm.1 >> 1).wrapping_add(rn.0 >> 1),
                         (rm.0 >> 1).wrapping_sub(rn.1 >> 1),
                     ),
-                );
+                )?;
                 Ok(())
             }
             Ins::Uhsax {
@@ -1588,7 +1588,7 @@ impl Cpu {
                         (rm.1 >> 1).wrapping_sub(rn.0 >> 1),
                         (rm.0 >> 1).wrapping_add(rn.1 >> 1),
                     ),
-                );
+                )?;
                 Ok(())
             }
             Ins::Uhsub16 {
@@ -1605,7 +1605,7 @@ impl Cpu {
                         (rm.0 >> 1).wrapping_sub(rn.0 >> 1),
                         (rm.1 >> 1).wrapping_sub(rn.1 >> 1),
                     ),
-                );
+                )?;
                 Ok(())
             }
             Ins::Uhsub8 {
@@ -1622,7 +1622,7 @@ impl Cpu {
                         | ((rn.1 >> 1).wrapping_sub(rn.1 >> 1) as u32) << 8
                         | ((rn.2 >> 1).wrapping_sub(rn.2 >> 1) as u32) << 16
                         | ((rn.3 >> 1).wrapping_sub(rn.3 >> 1) as u32) << 24,
-                );
+                )?;
                 Ok(())
             }
             Ins::Umaal {
@@ -1636,7 +1636,7 @@ impl Cpu {
                 let n = self.regs.get(rn)? as u64;
                 let a = self.regs.getlong(rd_hi, rd_lo)?;
                 let result = ((m * n) as i64) + a;
-                self.regs.setlong(rd_hi, rd_lo, result);
+                self.regs.setlong(rd_hi, rd_lo, result)?;
                 Ok(())
             }
             Ins::Umlal {
@@ -1654,7 +1654,7 @@ impl Cpu {
                     .wrapping_add(self.regs.get(rd_lo)? as u64)
                     .wrapping_add(self.regs.get(rd_hi)? as u64);
                 self.regs
-                    .setlong(rd_hi, rd_lo, result.try_into().unwrap_or_default());
+                    .setlong(rd_hi, rd_lo, result.try_into().unwrap_or_default())?;
                 Ok(())
             }
             Ins::Umull {
@@ -1669,7 +1669,7 @@ impl Cpu {
                 let n = self.regs.get(rn)? as u64;
                 let result = m.wrapping_mul(n);
                 self.regs
-                    .setlong(rd_hi, rd_lo, result.try_into().unwrap_or_default());
+                    .setlong(rd_hi, rd_lo, result.try_into().unwrap_or_default())?;
                 Ok(())
             }
             Ins::Uqadd16 {
@@ -1684,7 +1684,7 @@ impl Cpu {
                 self.regs.set(
                     rd,
                     from_halfwords(rm.0.saturating_add(rn.0), rm.1.saturating_add(rn.1)),
-                );
+                )?;
                 Ok(())
             }
             Ins::Uqadd8 {
@@ -1702,7 +1702,7 @@ impl Cpu {
                         | (rn.1.saturating_add(rn.1) as u32) << 8
                         | (rn.2.saturating_add(rn.2) as u32) << 16
                         | (rn.3.saturating_add(rn.3) as u32) << 24,
-                );
+                )?;
                 Ok(())
             }
             Ins::Uqasx {
@@ -1716,7 +1716,7 @@ impl Cpu {
                 self.regs.set(
                     rd,
                     from_halfwords(rm.1.saturating_add(rn.0), rm.0.saturating_sub(rn.1)),
-                );
+                )?;
                 Ok(())
             }
             Ins::Uqsax {
@@ -1730,7 +1730,7 @@ impl Cpu {
                 self.regs.set(
                     rd,
                     from_halfwords(rm.1.saturating_sub(rn.0), rm.0.saturating_add(rn.1)),
-                );
+                )?;
                 Ok(())
             }
             Ins::Uqsub16 {
@@ -1745,7 +1745,7 @@ impl Cpu {
                 self.regs.set(
                     rd,
                     from_halfwords(rm.0.saturating_sub(rn.0), rm.1.saturating_sub(rn.1)),
-                );
+                )?;
                 Ok(())
             }
             Ins::Uqsub8 {
@@ -1763,7 +1763,7 @@ impl Cpu {
                         | (rn.1.saturating_sub(rn.1) as u32) << 8
                         | (rn.2.saturating_sub(rn.2) as u32) << 16
                         | (rn.3.saturating_sub(rn.3) as u32) << 24,
-                );
+                )?;
                 Ok(())
             }
             Ins::Usad8 {
@@ -1779,7 +1779,7 @@ impl Cpu {
                 let b2 = m.2.wrapping_sub(n.2).unsigned_abs() as u32;
                 let b3 = m.3.wrapping_sub(n.3).unsigned_abs() as u32;
 
-                self.regs.set(rd, b0 + b1 + b2 + b3);
+                self.regs.set(rd, b0 + b1 + b2 + b3)?;
                 Ok(())
             }
             Ins::Usada8 {
@@ -1865,7 +1865,7 @@ impl Cpu {
                 self.regs.set(
                     rd,
                     from_halfwords(rm.0.wrapping_sub(rn.0), rm.1.wrapping_sub(rn.1)),
-                );
+                )?;
                 Ok(())
             }
             Ins::Usub8 {
@@ -1882,7 +1882,7 @@ impl Cpu {
                         | (rn.1.wrapping_sub(rn.1) as u32) << 8
                         | (rn.2.wrapping_sub(rn.2) as u32) << 16
                         | (rn.3.wrapping_sub(rn.3) as u32) << 24,
-                );
+                )?;
                 Ok(())
             }
             Ins::Uxtab {

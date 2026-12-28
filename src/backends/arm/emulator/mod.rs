@@ -9,6 +9,7 @@ pub use register_file::RegisterFile;
 mod cpu;
 pub use cpu::Cpu;
 
+#[derive(Debug)]
 pub enum ExecutionError {
     ReadFromUnbackedMemory,
     ReadFromUninitializedRegister,

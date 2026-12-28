@@ -2,6 +2,7 @@ use unarm::Op2;
 use unarm::Reg;
 
 /// Reason why it was impossible to set/
+#[derive(Debug)]
 pub enum RegisterError {
     /// An error for if the bits in the CPSR don't encode a valid mode
     WrongModeBits,
@@ -72,10 +73,10 @@ impl Paged {
 
 impl Fiqable {
     pub fn get(&self, mode: Mode) -> Register {
-        if mode == Mode::Fiq { self.f } else { self.u }
+        if mode.is_fiq() { self.f } else { self.u }
     }
     pub fn set(&mut self, mode: Mode, val: u32) {
-        if mode == Mode::Fiq {
+        if mode.is_fiq() {
             self.f.set(val)
         } else {
             self.u.set(val)
@@ -102,7 +103,7 @@ pub struct RegisterFile {
     r14: Paged,
     r15: Register,
     cpsr: u32,
-    spsr: Paged,
+    //spsr: Paged, // never used (why?)
 }
 
 impl RegisterFile {
@@ -160,15 +161,10 @@ impl RegisterFile {
         self.cpsr & 0x20 == 0x20
     }
     pub fn current_mode(&self) -> Result<Mode, RegisterError> {
-        match self.cpsr & 0x1f {
-            0x10 => Ok(Mode::User),
-            0x11 => Ok(Mode::Fiq),
-            0x12 => Ok(Mode::Irq),
-            0x13 => Ok(Mode::Supervisor),
-            0x17 => Ok(Mode::Abort),
-            0x1b => Ok(Mode::Undefined),
-            0x1f => Ok(Mode::System),
-            _ => Err(RegisterError::WrongModeBits),
+        if let Some(mode) = Mode::from_bits(self.cpsr as u8) {
+            Ok(mode)
+        } else {
+            Err(RegisterError::WrongModeBits)
         }
     }
 
@@ -235,13 +231,13 @@ impl RegisterFile {
             } => {
                 let addr = self.get(rn)? + self.get_misc_load_offset(offset)?;
                 if *writeback {
-                    self.set(rn, addr);
+                    self.set(rn, addr)?;
                 }
                 Ok(addr)
             }
             AddrMiscLoad::Post { rn, offset } => {
                 let addr = self.get(rn)? + self.get_misc_load_offset(offset)?;
-                self.set(rn, addr);
+                self.set(rn, addr)?;
                 Ok(addr)
             }
         }
@@ -267,7 +263,7 @@ impl RegisterFile {
             } => {
                 let address = self.get(rn)?.wrapping_add(self.get_offset(offset)?);
                 if *writeback {
-                    self.set(rn, address);
+                    self.set(rn, address)?;
                 }
                 Ok(address)
             }
@@ -385,20 +381,6 @@ impl Mode {
             0x1f => System,
             _ => return None,
         })
-    }
-
-    #[inline]
-    pub(crate) fn bits(self) -> u8 {
-        use self::Mode::*;
-        match self {
-            User => 0x10,
-            Fiq => 0x11,
-            Irq => 0x12,
-            Supervisor => 0x13,
-            Abort => 0x17,
-            Undefined => 0x1b,
-            System => 0x1f,
-        }
     }
 
     pub(crate) fn is_fiq(&self) -> bool {

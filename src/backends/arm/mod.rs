@@ -4,6 +4,7 @@ mod arm_instructions;
 mod emulator;
 mod thumb_instructions;
 use crate::StaticAnalysis;
+pub use aapcs32::Aapcs32;
 pub use arm_instructions::ArmInstruction;
 pub use thumb_instructions::ThumbInstruction;
 
@@ -73,6 +74,12 @@ impl From<emulator::ExecutionError> for crate::RunError {
 
 impl From<emulator::RegisterError> for crate::RunError {
     fn from(_: emulator::RegisterError) -> Self {
+        Self::RanAmok
+    }
+}
+
+impl From<emulator::MemoryError> for crate::RunError {
+    fn from(_: emulator::MemoryError) -> Self {
         Self::RanAmok
     }
 }

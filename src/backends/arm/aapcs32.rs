@@ -169,15 +169,15 @@ impl Aapcs32Runner {
         // Write the subroutine to the beginning of the emulated CPU's address space
         for (address, instruction) in subroutine.iter().enumerate() {
             self.cpu
-                .put32((address << 2).try_into().unwrap(), instruction.0);
+                .put32((address << 2).try_into().unwrap(), instruction.0)?;
         }
 
         const RETURN_ADDRESS: u32 = 0x5678;
         const BOTTOM_OF_STACK: u32 = 0x1000;
 
-        self.cpu.register_set(Reg::Pc, 0);
-        self.cpu.register_set(Reg::Sp, BOTTOM_OF_STACK);
-        self.cpu.register_set(Reg::Lr, RETURN_ADDRESS);
+        self.cpu.register_set(Reg::Pc, 0)?;
+        self.cpu.register_set(Reg::Sp, BOTTOM_OF_STACK)?;
+        self.cpu.register_set(Reg::Lr, RETURN_ADDRESS)?;
 
         let end_of_subroutine = subroutine.to_bytes().len() as u32;
 
@@ -206,7 +206,7 @@ impl Aapcs32Runner {
         use unarm::Reg;
         const REGS: [Reg; 4] = [Reg::R0, Reg::R1, Reg::R2, Reg::R3];
         let r = if (0..5).contains(&self.arg) {
-            self.cpu.register_set(REGS[self.arg], arg);
+            self.cpu.register_set(REGS[self.arg], arg)?;
             Ok(())
         } else {
             Err(crate::RunError::TooManyArguments)
