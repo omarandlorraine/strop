@@ -1,8 +1,8 @@
 //! A backend for strop, targetting 32-bit ARMs.
 mod arm_instructions;
-mod cpu;
 mod emulator;
 mod thumb_instructions;
+mod aapcs32;
 use crate::StaticAnalysis;
 pub use arm_instructions::ArmInstruction;
 pub use thumb_instructions::ThumbInstruction;
@@ -62,5 +62,17 @@ impl Variant {
             )),
             _ => Ok(()),
         }
+    }
+}
+
+impl From<emulator::ExecutionError> for crate::RunError {
+    fn from(_: emulator::ExecutionError) -> Self {
+        Self::RanAmok
+    }
+}
+
+impl From<emulator::RegisterError> for crate::RunError {
+    fn from(_: emulator::RegisterError) -> Self {
+        Self::RanAmok
     }
 }

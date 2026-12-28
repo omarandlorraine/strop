@@ -83,7 +83,7 @@ impl Fiqable {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct RegisterFile {
     r0: Register,
     r1: Register,

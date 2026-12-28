@@ -1,6 +1,8 @@
 use super::ExecutionError;
 use super::Memory;
+use super::MemoryError;
 use super::RegisterFile;
+use super::RegisterError;
 use unarm::Ins;
 
 /// Shamelessly stolen from armagnac
@@ -28,6 +30,22 @@ pub struct Cpu {
 }
 
 impl Cpu {
+    pub fn new(regs: RegisterFile, memory: Memory) -> Self {
+        Self { regs, memory }
+    }
+
+    pub fn put32(&mut self, addr: u32, val: u32) -> Result<(), MemoryError> {
+        self.memory.put32(addr, val)
+    }
+
+    pub fn register_get(&mut self, reg: unarm::Reg) -> Result<u32, RegisterError> {
+        self.regs.get(&reg)
+    }
+
+    pub fn register_set(&mut self, reg: unarm::Reg, value: u32) -> Result<(), RegisterError> {
+        self.regs.set(&reg, value)
+    }
+
     pub fn single_step(&mut self) -> Result<(), ExecutionError> {
         let pc = self.regs.get(&unarm::Reg::Pc)?;
         if self.regs.is_thumb_mode() {

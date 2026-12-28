@@ -1,33 +1,40 @@
 mod memory;
-use memory::Memory;
+pub use memory::Memory;
+pub use memory::MemoryError;
+
 mod register_file;
-use register_file::RegisterFile;
+pub use register_file::RegisterFile;
+pub use register_file::RegisterError;
+
 mod cpu;
+pub use cpu::Cpu;
 
 pub enum ExecutionError {
     ReadFromUnbackedMemory,
     ReadFromUninitializedRegister,
-    UnalignedRead,
+    ReadFromUninitializedMemory,
+    UnalignedAccess,
     WrongModeBits,
     Breakpoint(u8),
     UndefinedInstruction,
 }
 
-impl From<register_file::RegisterError> for ExecutionError {
-    fn from(e: register_file::RegisterError) -> Self {
+impl From<RegisterError> for ExecutionError {
+    fn from(e: RegisterError) -> Self {
         match e {
-            register_file::RegisterError::UninitializedRegister => {
+            RegisterError::UninitializedRegister => {
                 Self::ReadFromUninitializedRegister
             }
-            register_file::RegisterError::WrongModeBits => Self::WrongModeBits,
+            RegisterError::WrongModeBits => Self::WrongModeBits,
         }
     }
 }
 
-impl From<memory::FetchError> for ExecutionError {
-    fn from(e: memory::FetchError) -> Self {
+impl From<MemoryError> for ExecutionError {
+    fn from(e: MemoryError) -> Self {
         match e {
-            memory::FetchError::UnalignedAccess => Self::UnalignedRead,
+            MemoryError::UnalignedAccess => Self::UnalignedAccess,
+            MemoryError::UninitializedLocation => Self::ReadFromUninitializedMemory,
         }
     }
 }
